@@ -5,7 +5,7 @@ import {
   byPerson, computeLoan, exportLoans, loanTotals, newLoan, newRepayment, SETUP_NOTE, today, useLoans,
   type Loan, type LoanResult,
 } from '../lib/loans';
-import { DateInput, NumberInput, TextInput } from './Fields';
+import { AmountInput, DateInput, NumberInput, TextInput } from './Fields';
 
 const money = (n: number, c: Currency) => (c === 'USD' ? fmtUsd(n) : fmtPkr(n));
 /** "2026-10-05" → "5 Oct 2026". A calendar day, so read in UTC. */
@@ -104,9 +104,9 @@ export default function Loans({ people }: { people: string[] }) {
           <label>
             <span>Amount</span>
             <span className="unit">
-              <input id="loan-amount" className="cell-input bordered num" type="number" step="any" min="0"
-                value={draft.amount || ''} placeholder="0"
-                onChange={(e) => setDraft({ ...draft, amount: parseFloat(e.target.value) || 0 })} />
+              <AmountInput id="loan-amount" className="cell-input bordered num" min="0"
+                value={draft.amount} placeholder="0"
+                onChange={(v) => setDraft({ ...draft, amount: v })} />
               <select className="cell-input bordered" aria-label="Currency" value={draft.currency}
                 onChange={(e) => setDraft({ ...draft, currency: e.target.value as Currency })}>
                 <option value="PKR">PKR</option>
@@ -150,10 +150,10 @@ export default function Loans({ people }: { people: string[] }) {
           <label>
             <span>Amount</span>
             <span className="unit">
-              <input id="repay-amount" className="cell-input bordered num" type="number" step="any" min="0"
-                value={pay.amount || ''} disabled={!chosen}
+              <AmountInput id="repay-amount" className="cell-input bordered num" min="0"
+                value={pay.amount} disabled={!chosen}
                 placeholder={chosen ? String(Math.round(chosen.balance * 100) / 100) : '0'}
-                onChange={(e) => setPay({ ...pay, amount: parseFloat(e.target.value) || 0 })} />
+                onChange={(v) => setPay({ ...pay, amount: v })} />
               <span className="tag">{chosen?.loan.currency ?? '—'}</span>
             </span>
           </label>
@@ -369,10 +369,10 @@ function LoanRow({ r, open, onToggle, update, remove }: {
                 <label>
                   <span>Amount</span>
                   <span className="unit">
-                    <input className="cell-input bordered num" type="number" step="any" min="0"
+                    <AmountInput className="cell-input bordered num" min="0"
                       aria-label={`Repayment from ${loan.who}`}
-                      value={pay.amount || ''} placeholder={r.balance > 0 ? String(Math.round(r.balance * 100) / 100) : '0'}
-                      onChange={(e) => setPay({ ...pay, amount: parseFloat(e.target.value) || 0 })} />
+                      value={pay.amount} placeholder={r.balance > 0 ? String(Math.round(r.balance * 100) / 100) : '0'}
+                      onChange={(v) => setPay({ ...pay, amount: v })} />
                     <span className="tag">{loan.currency}</span>
                   </span>
                 </label>

@@ -18,6 +18,13 @@ export function TextInput({ id, value, onChange, placeholder, className = '' }: 
   );
 }
 
+/** A focused number box steps its value up or down when the page is scrolled
+ *  with the pointer over it — changing a figure nobody meant to touch. Letting
+ *  go of the box first leaves the scroll to the page. */
+export const blurOnWheel = (e: React.WheelEvent<HTMLInputElement>) => {
+  if (document.activeElement === e.currentTarget) e.currentTarget.blur();
+};
+
 /** Numeric input that keeps the raw text while typing, so "1.", "" and "-" work,
  *  with the unit shown beside it rather than inside the value. */
 /** A number that may be left blank, where blank means "work it out for me".
@@ -51,6 +58,7 @@ export function OptionalNumberInput({ value, onChange, placeholder, width = 78, 
         onChange(Number.isFinite(n) ? n : 0);
       }}
       onBlur={() => setDraft(null)}
+      onWheel={blurOnWheel}
     />
   );
 }
@@ -79,9 +87,35 @@ export function NumberInput({ id, value, onChange, unit, width = 72, step = 'any
           onChange(Number.isFinite(n) ? n : 0);
         }}
         onBlur={() => setDraft(null)}
+        onWheel={blurOnWheel}
       />
       {unit && <span className="tag">{unit}</span>}
     </span>
+  );
+}
+
+/** An amount typed into a form before it is recorded, where nothing typed means
+ *  0. What is typed stays as typed — "0.", "0.5", "10.0" — for as long as it
+ *  still means the amount the form holds; once the form moves on (recorded and
+ *  cleared), the box follows it. */
+export function AmountInput({ value, onChange, ...rest }: {
+  value: number; onChange: (v: number) => void;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const shown = draft !== null && (parseFloat(draft) || 0) === value ? draft : value ? String(value) : '';
+  return (
+    <input
+      {...rest}
+      type="number"
+      step={rest.step ?? 'any'}
+      value={shown}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        onChange(parseFloat(e.target.value) || 0);
+      }}
+      onBlur={(e) => { setDraft(null); rest.onBlur?.(e); }}
+      onWheel={blurOnWheel}
+    />
   );
 }
 

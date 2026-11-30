@@ -12,7 +12,8 @@
     "e2e": "node scripts/e2e.mjs",
     "retemplate": "esbuild scripts/retemplate.ts --bundle --platform=node --outfile=node_modules/.cache/retemplate.cjs --log-level=error && node node_modules/.cache/retemplate.cjs",
     "seed": "esbuild scripts/seed.ts --bundle --platform=node --outfile=node_modules/.cache/seed.cjs --log-level=error && node node_modules/.cache/seed.cjs",
-    "e2e:auth": "node scripts/e2e-auth.mjs"
+    "e2e:auth": "node scripts/e2e-auth.mjs",
+    "e2e:typing": "node scripts/e2e-typing.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

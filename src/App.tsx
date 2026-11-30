@@ -82,7 +82,91 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const latest = React.useRef(state);
   const lastAt = React.useRef(0);
   const [undoable, setUndoable] = React.useState<string | null>(null);
-  React.useEffect(() => { latest.current = state; }, [state]);
+  // Kept in step before anything else can run, so a save fired straight after a
+  // keystroke sends the month with that keystroke in it.
+  React.useLayoutEffect(() => { latest.current = state; }, [state]);
+
+  /** What this page holds that the database may not have yet, month by month.
+   *
+   *  Every save comes straight back as a live change, and the months are then
+   *  read again. While a month has an edit waiting to go, a save on its way, or
+   *  a save the database refused, this page's copy is the newer one — and a
+   *  read that was asked for before the last save landed answers with what the
+   *  database held before it. Putting either over the page would undo what was
+   *  just typed, so the page's copy of such a month stands. */
+  const unsaved = React.useRef(new Set<string>());
+  const saving = React.useRef(new Map<string, number>());
+  const refused = React.useRef(new Set<string>());
+  const touchedAt = React.useRef(new Map<string, number>());
+  const touch = (id: string) => touchedAt.current.set(id, performance.now());
+  const pageCopyStands = (id: string, readAskedAt: number) =>
+    unsaved.current.has(id)
+    || (saving.current.get(id) ?? 0) > 0
+    || refused.current.has(id)
+    || (touchedAt.current.get(id) ?? Number.NEGATIVE_INFINITY) >= readAskedAt;
+
+  /** Send something to the database, marking the months it carries as in flight
+   *  until it has been answered. */
+  const sending = async <T,>(ids: string[], send: () => Promise<T>): Promise<T> => {
+    for (const id of ids) { saving.current.set(id, (saving.current.get(id) ?? 0) + 1); touch(id); }
+    try {
+      return await send();
+    } finally {
+      for (const id of ids) {
+        const left = (saving.current.get(id) ?? 1) - 1;
+        if (left > 0) saving.current.set(id, left); else saving.current.delete(id);
+        touch(id);
+      }
+    }
+  };
+
+  /** Write every month edited here since the last write — each on its own, so
+   *  moving to another month mid-edit never leaves the first one behind, and a
+   *  month the database refused is tried again with the next. */
+  const flushTimer = React.useRef<number | undefined>(undefined);
+  const flush = React.useCallback(async () => {
+    window.clearTimeout(flushTimer.current);
+    flushTimer.current = undefined;
+    const ids = [...new Set([...unsaved.current, ...refused.current])];
+    unsaved.current.clear();
+    const months = ids
+      .map((id) => latest.current.periods.find((p) => p.id === id))
+      .filter((p): p is Period => !!p);
+    await Promise.all(months.map(async (p) => {
+      const { error, warning } = await sending([p.id], () => cloud.savePeriod(p));
+      if (error) { refused.current.add(p.id); setToast(`Not saved: ${error}`); return; }
+      refused.current.delete(p.id);
+      if (warning) setToast(warning);
+    }));
+  }, []);
+  const saveSoon = (id: string) => {
+    unsaved.current.add(id);
+    touch(id);
+    window.clearTimeout(flushTimer.current);
+    flushTimer.current = window.setTimeout(() => { void flush(); }, 600);
+  };
+
+  // A tab put away, or closed, sends what is waiting rather than dropping it —
+  // and a page closed mid-save asks first.
+  React.useEffect(() => {
+    if (!cloudEnabled) return;
+    const sendNow = () => { if (unsaved.current.size) void flush(); };
+    const onHidden = () => { if (document.visibilityState === 'hidden') sendNow(); };
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (!unsaved.current.size && !saving.current.size) return;
+      sendNow();
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', sendNow);
+    window.addEventListener('beforeunload', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', sendNow);
+      window.removeEventListener('beforeunload', onLeave);
+    };
+  }, [flush]);
 
   const remember = (label: string) => {
     const now = Date.now();
@@ -105,7 +189,9 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setUndoable(past.current[past.current.length - 1]?.label ?? null);
     setToast(`Undid ${step.label}`);
     if (cloudEnabled) {
-      const { error } = await cloud.uploadPeriods(step.state.periods);
+      const ids = step.state.periods.map((p) => p.id);
+      ids.forEach((id) => unsaved.current.delete(id));
+      const { error } = await sending(ids, () => cloud.uploadPeriods(step.state.periods));
       if (error) setToast(`Undone here, but not shared: ${error}`);
     }
   };
@@ -152,10 +238,24 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
   // Shared books: read from the database, and follow anyone else's edits.
   const teamSynced = React.useRef(false);
+  const reads = React.useRef(0);
   const reload = React.useCallback(async () => {
+    const asked = ++reads.current;
+    const askedAt = performance.now();
     const { periods, error } = await cloud.fetchPeriods();
+    // A later read has been asked for since: this answer is already out of date.
+    if (asked !== reads.current) return;
     if (error) { setToast(error); setSyncing(false); return; }
-    setState((s) => (periods.length ? cloud.stateFrom(periods, s.activePeriodId) : s));
+    setState((s) => {
+      if (!periods.length) return s;
+      // The database's copy of each month, except where this page's is newer —
+      // which also keeps a month just added here, and keeps out one just deleted.
+      const merged = [
+        ...periods.filter((p) => !pageCopyStands(p.id, askedAt)),
+        ...s.periods.filter((p) => pageCopyStands(p.id, askedAt)),
+      ];
+      return cloud.stateFrom(merged, s.activePeriodId);
+    });
     setSyncing(false);
     // Once per visit, bring the team's view of every month up to date, so months
     // saved before the team existed show up for them too.
@@ -169,7 +269,13 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
   React.useEffect(() => {
     if (!cloudEnabled) return;
     void reload();
-    return cloud.watchPeriods(() => { void reload(); });
+    // A save of several months arrives as several changes: read once for them.
+    let timer: number | undefined;
+    const stop = cloud.watchPeriods(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void reload(); }, 150);
+    });
+    return () => { window.clearTimeout(timer); stop(); };
   }, [reload]);
 
   const period = state.periods.find((p) => p.id === state.activePeriodId) ?? state.periods[0];
@@ -181,35 +287,22 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const result = React.useMemo(() => computePeriod(period), [period]);
 
   /** Edit the active period through a draft copy, keeping state immutable.
-   *  Shared edits are written back debounced, so typing does not become a write
-   *  per keystroke. */
-  const pending = React.useRef<Period | null>(null);
-  const flushTimer = React.useRef<number | undefined>(undefined);
-
+   *  Shared edits are written back once the typing pauses, so typing does not
+   *  become a write per keystroke. */
   const update = (fn: (p: Period) => void) => {
     if (!canEdit) return;
     remember('that change');
+    const id = period.id;
     setState((s) => ({
       ...s,
       periods: s.periods.map((p) => {
-        if (p.id !== period.id) return p;
+        if (p.id !== id) return p;
         const draft = clone(p);
         fn(draft);
-        if (cloudEnabled) {
-          pending.current = draft;
-          window.clearTimeout(flushTimer.current);
-          flushTimer.current = window.setTimeout(async () => {
-            const toSave = pending.current;
-            pending.current = null;
-            if (!toSave) return;
-            const { error, warning } = await cloud.savePeriod(toSave);
-            if (error) setToast(`Not saved: ${error}`);
-            else if (warning) setToast(warning);
-          }, 600);
-        }
         return draft;
       }),
     }));
+    if (cloudEnabled) saveSoon(id);
   };
 
   const addPeriod = async () => {
@@ -217,7 +310,7 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
     const p = period.accounts.length ? rollForward(period) : newPeriod(defaultLabel(), period.usdToPkr);
     setState((s) => ({ ...s, periods: [...s.periods, p], activePeriodId: p.id }));
     setToast(period.accounts.length ? `${p.label} started from ${period.label}` : `Created ${p.label}`);
-    if (cloudEnabled) await cloud.savePeriod(p);
+    if (cloudEnabled) await sending([p.id], () => cloud.savePeriod(p));
   };
 
   const duplicatePeriod = async () => {
@@ -225,7 +318,7 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
     const p = { ...clone(period), id: uid(), label: `${period.label} (copy)` };
     setState((s) => ({ ...s, periods: [...s.periods, p], activePeriodId: p.id }));
     setToast(`Duplicated ${period.label}`);
-    if (cloudEnabled) await cloud.savePeriod(p);
+    if (cloudEnabled) await sending([p.id], () => cloud.savePeriod(p));
   };
 
   const deletePeriod = async () => {
@@ -241,7 +334,9 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
     });
     setToast('Month deleted');
     if (cloudEnabled) {
-      const { error } = await cloud.deletePeriod(removing);
+      unsaved.current.delete(removing);
+      refused.current.delete(removing);
+      const { error } = await sending([removing], () => cloud.deletePeriod(removing));
       if (error) setToast(`Not deleted: ${error}`);
     }
   };
@@ -255,7 +350,7 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
         setState(restored);
         setToast(`Restored ${restored.periods.length} months from the backup`);
         if (cloudEnabled) {
-          const { error } = await cloud.uploadPeriods(restored.periods);
+          const { error } = await sending(restored.periods.map((p) => p.id), () => cloud.uploadPeriods(restored.periods));
           if (error) setToast(`Restored locally, but not shared: ${error}`);
         }
         return;
@@ -272,7 +367,7 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
       }));
       setToast(`Loaded ${periods.length} month${periods.length > 1 ? 's' : ''}`);
       if (cloudEnabled) {
-        const { error } = await cloud.uploadPeriods(periods);
+        const { error } = await sending(periods.map((p) => p.id), () => cloud.uploadPeriods(periods));
         setToast(error ? `Loaded, but not shared: ${error}` : `Loaded ${periods.length} months — everyone with access can see them`);
       }
     } catch (e) {
@@ -306,7 +401,7 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
     const who = [...names].join(', ');
     if (cloudEnabled && changed.length) {
-      const { error } = await cloud.uploadPeriods(changed);
+      const { error } = await sending(changed.map((p) => p.id), () => cloud.uploadPeriods(changed));
       setToast(error ? `Applied locally, not shared: ${error}` : `${who} marked as paid here in ${changed.length} more periods`);
     } else {
       setToast(changed.length ? `${who} marked as paid here in ${changed.length} more periods` : 'Already applied everywhere');

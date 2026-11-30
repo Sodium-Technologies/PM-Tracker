@@ -1,6 +1,6 @@
 import type { LineItem, Period } from '../lib/types';
 import { fmtPkr, negativePkr, round2, type PeriodResult } from '../lib/calc';
-import { EditOnly, NumberInput, TextInput } from './Fields';
+import { blurOnWheel, EditOnly, NumberInput, TextInput } from './Fields';
 import { useCanEdit } from '../lib/access';
 import { uid } from '../lib/state';
 import React from 'react';
@@ -240,7 +240,7 @@ function PayPerson({ period, result, update }: {
         <>
           <input className="cell-input num" style={{ width: 88 }} type="number" step="any"
             aria-label="Amount paid" placeholder="PKR" value={amount} autoFocus
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => setAmount(e.target.value)} onWheel={blurOnWheel}
             onKeyDown={(e) => { if (e.key === 'Enter') give(); }} />
           <button className="btn" onClick={give}>Add</button>
         </>

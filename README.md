@@ -427,6 +427,17 @@ npm run e2e:auth
 It proves what the page does with each answer. What the *database* allows is
 `supabase/schema.sql`, and is enforced there whatever the page renders.
 
+`scripts/e2e-typing.mjs` types into a shared month the way people do — a pause
+long enough for a save, then more typing while that save comes back as a live
+change and the months are read again — and checks that what was typed is what
+stays on screen and what the database ends up with. It runs against the same
+stubbed build, with the realtime socket stubbed too:
+
+```bash
+VITE_SUPABASE_URL=https://stub.supabase.co VITE_SUPABASE_ANON_KEY=stub-key npm run build
+npm run e2e:typing
+```
+
 ## How time is read
 
 A month reads its time column one of two ways, set in the header:
