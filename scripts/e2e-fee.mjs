@@ -134,6 +134,23 @@ await revenue();
 ok('a new month keeps the flat fee', (await feeTag('Luxe').innerText()) === 'USD'
   && (await page.getByLabel('Flat fee for Luxe').inputValue()) === '50');
 ok('but owes it only once there is something billed', (await estimated('Luxe')) === '$0.00', await estimated('Luxe'));
+// A bonus shows on the dashboard and in the month's summary.
+await type(page.getByLabel('Flat fee for Luxe'), '0');
+await type(page.getByLabel('Bonus from Luxe'), '100');
+const estimatedNov = await estimated('Luxe');
+await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+await page.waitForTimeout(300);
+const tile = (label) => page.locator('.figures .figure').filter({ has: page.locator('dt', { hasText: label }) });
+ok('the dashboard totals client bonuses', (await tile('Client bonuses').locator('dd').innerText()) === '$100.00',
+  await tile('Client bonuses').innerText());
+ok('and says how much was this month', /\$100\.00 in November 2026/.test(await tile('Client bonuses').innerText()));
+ok('earned so far includes them: October $350 + November $100',
+  (await tile('Earned so far').locator('dd').innerText()) === '$450.00' && /bonuses included/.test(await tile('Earned so far').innerText()),
+  `${await tile('Earned so far').innerText()} (November ${estimatedNov})`);
+await page.locator('.period-list button.period', { hasText: 'November' }).click();
+await page.getByRole('button', { name: 'Summary', exact: true }).click();
+await page.waitForTimeout(200);
+ok("the month's summary shows the bonus", /of which client bonuses[\s\S]*\$100\.00/.test(await page.locator('dl.settle').first().innerText()));
 ok('no page errors', errors.length === 0, errors.join('; '));
 
 await browser.close();

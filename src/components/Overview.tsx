@@ -45,6 +45,9 @@ export default function Overview({ periods, period, result }: {
         </div>
         <dl className="settle">
           <div className="row"><dt>Money earned <span className="hint">estimated</span></dt><dd>{fmtUsd(result.totals.earnedUsd)}</dd></div>
+          {result.totals.bonusUsd !== 0 && (
+            <div className="row"><dt>of which client bonuses <span className="hint">before fee</span></dt><dd>{fmtUsd(result.totals.bonusUsd)}</dd></div>
+          )}
           <div className="row"><dt>Received so far <span className="hint">realised</span></dt><dd>{fmtUsd(result.totals.receivedUsd)}</dd></div>
           <div className="row"><dt>The team's share</dt><dd>{fmtPkr(result.totals.freelancerPkr)}</dd></div>
           <div className="row"><dt>The company's share</dt><dd>{fmtPkr(result.totals.companyPkr)}</dd></div>

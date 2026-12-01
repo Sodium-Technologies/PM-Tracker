@@ -8,6 +8,8 @@ interface MonthStat {
   label: string;
   short: string;
   earnedUsd: number;
+  /** client bonuses that month, before fee — already part of `earnedUsd` */
+  bonusUsd: number;
   hours: number;
   /** client name -> earned USD that month */
   byClient: Map<string, number>;
@@ -29,6 +31,7 @@ export default function Analytics({ periods, onPick }: {
         label: p.label,
         short: `${m[1].slice(0, 3)} ${m[2].slice(2)}`,
         earnedUsd: r.totals.earnedUsd,
+        bonusUsd: r.totals.bonusUsd,
         hours: r.accounts.reduce((t, a) => t + a.units, 0),
         byClient: new Map(r.accounts.map((a) => [a.account.name.trim(), a.earnedUsd])),
       };
@@ -49,6 +52,7 @@ export default function Analytics({ periods, onPick }: {
   const previous = months[months.length - 2];
   const totalUsd = months.reduce((t, m) => t + m.earnedUsd, 0);
   const totalHours = months.reduce((t, m) => t + m.hours, 0);
+  const totalBonusUsd = months.reduce((t, m) => t + m.bonusUsd, 0);
   const best = months.reduce((a, b) => (b.earnedUsd > a.earnedUsd ? b : a));
   const growth = previous.earnedUsd
     ? ((latest.earnedUsd - previous.earnedUsd) / previous.earnedUsd) * 100
@@ -75,7 +79,10 @@ export default function Analytics({ periods, onPick }: {
   return (
     <div className="overview">
       <dl className="figures inset">
-        <Stat label="Earned so far" value={fmtUsd(totalUsd)} sub={`${months.length} months`} />
+        <Stat label="Earned so far" value={fmtUsd(totalUsd)}
+          sub={`${months.length} months${totalBonusUsd ? ` · bonuses included` : ''}`} />
+        <Stat label="Client bonuses" value={fmtUsd(totalBonusUsd)}
+          sub={`${fmtUsd(latest.bonusUsd)} in ${latest.label}`} />
         <Stat label="Average month" value={fmtUsd(totalUsd / months.length)} />
         <Stat label="Best month" value={fmtUsd(best.earnedUsd)} sub={best.label} />
         <Stat label="This month vs last" value={`${growth >= 0 ? '+' : ''}${round2(growth)}%`}
