@@ -395,6 +395,7 @@ npx tsx scripts/week-checks.mts              # reading a pasted week
 npm run build && node scripts/e2e-fresh.mjs  # an open page notices a newer version
 npm run build && node scripts/e2e-fee.mjs    # a fee can be a percentage or a flat amount
 npx tsx scripts/fee-checks.mts               # how each kind of fee is worked out
+npx tsx scripts/payroll-checks.mts           # a whole month's pay, worked by hand
 ```
 
 The version a page is running is shown at the bottom of the rail — the commit it
