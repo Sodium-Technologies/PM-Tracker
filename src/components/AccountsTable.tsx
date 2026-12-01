@@ -159,8 +159,14 @@ export default function AccountsTable({ period, periods, result, update, timeFor
                   <td className={`fig mono${r.outstandingUsd > 0.005 ? ' alloc-off' : ' sub-fig'}`}>
                     {r.outstandingUsd > 0.005 ? fmtUsd(r.outstandingUsd) : '—'}
                   </td>
-                  <td className="fig mono">{fmtPkr(r.earnedPkr)}</td>
-                  <td className="fig mono">{fmtPkr(r.freelancerPkr)}</td>
+                  <td className="fig mono">
+                    {fmtPkr(r.earnedPkr)}
+                    {r.bonusPkr !== 0 && <span className="sub bonus-part">incl. bonus {fmtPkr(r.bonusPkr)}</span>}
+                  </td>
+                  <td className="fig mono">
+                    {fmtPkr(r.freelancerPkr)}
+                    {r.bonusFreelancerPkr !== 0 && <span className="sub bonus-part">incl. bonus {fmtPkr(r.bonusFreelancerPkr)}</span>}
+                  </td>
                   <td className="fig mono">{fmtPkr(r.companyPkr)}</td>
                   <td className="mid">
                     <label className="check" title="The client pays the company's account directly">

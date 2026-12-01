@@ -55,6 +55,10 @@ is('Luxe bonus', acc('luxe').bonusUsd, 100);
 is('Luxe fee, on the hours and the bonus', acc('luxe').feeUsd, 50);
 is('Luxe estimated', acc('luxe').earnedUsd, 450);
 is('Luxe team share, PKR', acc('luxe').freelancerPkr, 88200);
+// The bonus's own part: $100 less its 10% fee = $90 = PKR 25,200; the team's 70% = PKR 17,640.
+is('Luxe in PKR includes the bonus after its fee', acc('luxe').bonusPkr, 25200);
+is('Luxe team share includes 70% of it', acc('luxe').bonusFreelancerPkr, 17640);
+is('without the bonus, in PKR would be 40 h only', acc('luxe').earnedPkr - acc('luxe').bonusPkr, 100800);
 is('Luxe company share, PKR', acc('luxe').companyPkr, 37800);
 
 // DET: 50 h × $8 = $400; flat fee $20; adjustment −$30; earned $350.

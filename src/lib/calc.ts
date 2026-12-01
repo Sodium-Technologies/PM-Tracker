@@ -17,6 +17,11 @@ export interface AccountResult {
   grossUsd: number;
   /** the client's bonus, before any fee on it — part of `grossUsd` */
   bonusUsd: number;
+  /** what the bonus adds to the estimate in PKR, after any fee on it — part
+   *  of `earnedPkr` */
+  bonusPkr: number;
+  /** of that, what goes to the team — part of `freelancerPkr` */
+  bonusFreelancerPkr: number;
   /** the fee on the hours and on the bonus together */
   feeUsd: number;
   earnedUsd: number;
@@ -90,6 +95,8 @@ export function computeAccount(
     units,
     grossUsd: toUsd(gross + bonus),
     bonusUsd: toUsd(bonus),
+    bonusPkr: toPkr(bonus - bonusFee(account, bonus)),
+    bonusFreelancerPkr: toPkr(bonus - bonusFee(account, bonus)) * (account.freelancerPct / 100),
     feeUsd: toUsd(fee),
     earnedUsd,
     earnedPkr: toPkr(earned),
