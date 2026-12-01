@@ -319,7 +319,7 @@ export function exportWorkbook(periods: Period[], filename: string) {
       ['Account', 'Owner', 'Currency', 'Rate', 'Units', 'Gross', 'Fee %', 'Fee', 'Adjustment',
         'Earned USD', 'Earned PKR', 'Received USD', 'Received PKR', 'Outstanding USD', 'Received set by',
         'Freelancer %', 'Freelancer USD', 'Freelancer PKR', 'Company USD', 'Company PKR', 'Status', 'Notes',
-        'Cycle start', 'Cycle end', 'Bonus'],
+        'Cycle start', 'Cycle end', 'Bonus USD'],
     ];
     for (const a of res.accounts) {
       rows.push([
@@ -331,14 +331,16 @@ export function exportWorkbook(periods: Period[], filename: string) {
         a.receivedUsd, a.receivedPkr, a.outstandingUsd, a.receivedIsManual ? 'entered' : 'status',
         a.account.freelancerPct, a.freelancerUsd, a.freelancerPkr, a.companyUsd, a.companyPkr,
         a.account.status, a.account.notes, a.account.cycleStart ?? '', a.account.cycleEnd ?? '',
-        // Last, so every column before it stays where it was.
-        a.account.bonus || 0,
+        // Last, so every column before it stays where it was. Gross already
+        // includes it.
+        a.bonusUsd,
       ]);
     }
     rows.push(['TOTAL', '', '', '', '', res.totals.grossUsd, '', res.totals.feeUsd, '',
       res.totals.earnedUsd, res.totals.earnedPkr,
       res.totals.receivedUsd, res.totals.receivedPkr, res.totals.outstandingUsd, '',
-      '', res.totals.freelancerUsd, res.totals.freelancerPkr, res.totals.companyUsd, res.totals.companyPkr, '', '', '', '']);
+      '', res.totals.freelancerUsd, res.totals.freelancerPkr, res.totals.companyUsd, res.totals.companyPkr, '', '', '', '',
+      res.totals.bonusUsd]);
 
     rows.push([], ['Division (share of each account\'s freelancer pool)']);
     rows.push(['Name', 'Pay PKR', 'Pay USD', ...res.accounts.map((a) => a.account.name)]);

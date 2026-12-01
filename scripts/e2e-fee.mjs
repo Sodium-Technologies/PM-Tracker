@@ -60,7 +60,9 @@ const revenue = async () => {
 const row = (name) => page.locator('tbody tr').filter({ has: page.locator(`td.name input[value="${name}"]`) });
 const estimated = async (name) => (await row(name).locator('td.fig.mono.total').innerText()).trim();
 const feeTag = (name) => row(name).locator('td.fig button.tag.toggle').nth(1);
-const footerFee = async () => (await page.locator('tfoot td.fig.mono').nth(1).innerText()).trim();
+const footerFee = async () => (await page.locator('tfoot td.fig.mono').nth(2).innerText()).trim();
+const footerBeforeFee = async () => (await page.locator('tfoot td.fig.mono').nth(1).innerText()).trim();
+const beforeFee = async (name) => (await row(name).locator('td.fig.mono').nth(1).innerText()).trim();
 const type = async (locator, text) => {
   await locator.click();
   await locator.press('Control+a');
@@ -100,6 +102,8 @@ ok('and the row says so', /not charged/.test(await row('Quiet').innerText())
 // A client bonus: a 10% fee takes its share, a flat fee does not.
 await type(page.getByLabel('Bonus from Luxe'), '100');
 ok('a bonus under a flat fee adds in full', (await estimated('Luxe')) === '$450.00', await estimated('Luxe'));
+ok('before fee includes the bonus', (await beforeFee('Luxe')) === '$500.00', await beforeFee('Luxe'));
+ok('and so does the before-fee total', (await footerBeforeFee()) === '$500.00', await footerBeforeFee());
 await feeTag('Luxe').click();
 await page.waitForTimeout(150);
 ok('under a 10% fee it adds $90', (await estimated('Luxe')) === '$450.00', await estimated('Luxe'));

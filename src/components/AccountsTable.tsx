@@ -42,8 +42,8 @@ export default function AccountsTable({ period, periods, result, update, timeFor
         <h2>
           Money in <span className="hint">
             {timeFormat === 'hm'
-              ? 'rate × time worked, less the platform fee — 12.20 means 12 hours 20 minutes'
-              : 'rate × time worked, less the platform fee — 12.20 means 12.2 hours'}
+              ? 'rate × time worked, plus any bonus, less the platform fee — 12.20 means 12 hours 20 minutes'
+              : 'rate × time worked, plus any bonus, less the platform fee — 12.20 means 12.2 hours'}
           </span>
         </h2>
         <div className="head-actions">
@@ -74,9 +74,9 @@ export default function AccountsTable({ period, periods, result, update, timeFor
               <th className="fig">Rate</th>
               <th>Time worked</th>
               <th className="fig">Total time</th>
-              <th className="fig">Before fee</th>
-              <th className="fig">Fee</th>
               <th className="fig" title="A bonus the client paid this month, before fee — a percentage fee takes its share of it">Bonus</th>
+              <th className="fig" title="The time at the rate, plus the bonus">Before fee</th>
+              <th className="fig">Fee</th>
               <th className="fig" title="A correction after the fee — a refund, a true-up">Adjustment</th>
               <th className="fig" title="What the work is worth, whether or not it has been paid">Estimated</th>
               <th className="fig" title="What the client has actually sent. Left blank it follows the status: the full estimate once marked received, nothing before that. Type a figure for a part payment.">Received</th>
@@ -113,6 +113,10 @@ export default function AccountsTable({ period, periods, result, update, timeFor
                   </td>
                   <td><EntriesInput entries={a.entries} format={timeFormat} onChange={(v) => patch(a.id, { entries: v })} /></td>
                   <td className="fig mono">{hoursAsText(r.units)}</td>
+                  <td className="fig">
+                    <NumberInput value={a.bonus ?? 0} label={`Bonus from ${a.name}`} width={64}
+                      onChange={(v) => patch(a.id, { bonus: v })} />
+                  </td>
                   <td className="fig mono">{fmtUsd(r.grossUsd)}</td>
                   <td className="fig">
                     <span className="unit">
@@ -132,10 +136,6 @@ export default function AccountsTable({ period, periods, result, update, timeFor
                     {a.feeKind === 'flat' && a.feeFlat > 0 && !(a.rate * r.units > 0) && (
                       <span className="sub" title="Nothing is billed this month, so the flat fee is not owed">not charged</span>
                     )}
-                  </td>
-                  <td className="fig">
-                    <NumberInput value={a.bonus ?? 0} label={`Bonus from ${a.name}`} width={64}
-                      onChange={(v) => patch(a.id, { bonus: v })} />
                   </td>
                   <td className="fig">
                     <NumberInput value={a.adjustmentUsd} onChange={(v) => patch(a.id, { adjustmentUsd: v })} width={64} />
@@ -188,9 +188,9 @@ export default function AccountsTable({ period, periods, result, update, timeFor
           <tfoot>
             <tr>
               <td colSpan={5}>{result.accounts.length} clients</td>
+              <td className="fig mono">{t.bonusUsd ? fmtUsd(t.bonusUsd) : ''}</td>
               <td className="fig mono">{fmtUsd(t.grossUsd)}</td>
               <td className="fig mono">{fmtUsd(t.feeUsd)}</td>
-              <td className="fig mono">{t.bonusUsd ? fmtUsd(t.bonusUsd) : ''}</td>
               <td />
               <td className="fig mono total">{fmtUsd(t.earnedUsd)}</td>
               <td className="fig mono total">{fmtUsd(t.receivedUsd)}</td>

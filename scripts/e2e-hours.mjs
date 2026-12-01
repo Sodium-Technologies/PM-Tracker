@@ -86,7 +86,7 @@ const importWeeks = async () => {
     review,
     box: await row.locator('input.entries').inputValue(),
     total: (await row.locator('td').nth(4).innerText()).trim(),
-    beforeFee: (await row.locator('td').nth(5).innerText()).trim(),
+    beforeFee: (await row.locator('td').nth(6).innerText()).trim(),
     adjustment: await row.locator('td').nth(8).locator('input').inputValue(),
     estimated: (await row.locator('td').nth(9).innerText()).trim(),
     name: await row.locator('td').nth(0).innerText(),

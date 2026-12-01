@@ -48,9 +48,10 @@ const r = computePeriod(p);
 const acc = (id: string) => r.accounts.find((a) => a.account.id === id)!;
 const who = (id: string) => r.staff.find((s) => s.staff.id === id)!;
 
-// Luxe: 40 h × $10 = $400; bonus $100; 10% fee on both = $50; earned $450.
+// Luxe: 40 h × $10 = $400; bonus $100; before fee $500; 10% fee = $50; earned $450.
 // Team 70% = $315 = PKR 88,200; company $135 = PKR 37,800.
-is('Luxe before fee', acc('luxe').grossUsd, 400);
+is('Luxe before fee, the hours and the bonus', acc('luxe').grossUsd, 500);
+is('Luxe bonus', acc('luxe').bonusUsd, 100);
 is('Luxe fee, on the hours and the bonus', acc('luxe').feeUsd, 50);
 is('Luxe estimated', acc('luxe').earnedUsd, 450);
 is('Luxe team share, PKR', acc('luxe').freelancerPkr, 88200);
@@ -58,6 +59,7 @@ is('Luxe company share, PKR', acc('luxe').companyPkr, 37800);
 
 // DET: 50 h × $8 = $400; flat fee $20; adjustment −$30; earned $350.
 // Team 60% = $210 = PKR 58,800; company $140 = PKR 39,200.
+is('DET before fee', acc('det').grossUsd, 400);
 is('DET fee, flat', acc('det').feeUsd, 20);
 is('DET estimated', acc('det').earnedUsd, 350);
 is('DET team share, PKR', acc('det').freelancerPkr, 58800);
@@ -91,6 +93,11 @@ is('Sara advance, capped at her pay', who('sara').advanceAgainstPayPkr, 59100);
 is('Sara draw', who('sara').drawPkr, 10900);
 is('Sara still owed', who('sara').stillOwedPkr, 0);
 is('Sara handed over here', who('sara').paidHerePkr, 70000);
+
+// The month: before fee 500 + 400 + PKR 30,000 (= $107.14…); less fees; plus adjustments.
+is('the month before fee includes the bonus', r.totals.grossUsd, 900 + 30000 / 280);
+is('the month estimated is before fee, less fees, plus adjustments',
+  r.totals.earnedUsd, r.totals.grossUsd - r.totals.feeUsd - 30);
 
 // The month.
 // Team money 88,200 + 58,800 + 15,000 = 162,000, all of it shared out.

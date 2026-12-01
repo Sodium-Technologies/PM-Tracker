@@ -48,7 +48,8 @@ is('a PKR account: the fee shown in USD converts', near(pkr.feeUsd), near(2000 /
 
 // A client bonus: the percentage fee takes its share, a flat fee does not.
 const withBonus = computeAccount(newAccount({ rate: 10, entries: [40], feePct: 10, bonus: 100, freelancerPct: 70 }), [], 280, 'decimal');
-is('bonus: shown before fee', withBonus.bonusUsd, 100);
+is('bonus: shown on its own', withBonus.bonusUsd, 100);
+is('bonus: counted in before fee', withBonus.grossUsd, 500);
 is('bonus: a 10% fee takes 10% of it too', withBonus.feeUsd, 50);
 is('bonus: estimated is hours and bonus, less the fee', withBonus.earnedUsd, 450);
 is('bonus: split like the rest of the account', near(withBonus.freelancerUsd), 315);

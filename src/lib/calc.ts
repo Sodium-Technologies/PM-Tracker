@@ -13,8 +13,9 @@ export interface AccountResult {
   account: Account;
   /** time on this account, in hours */
   units: number;
+  /** before fee: the hours at the rate, plus the client's bonus */
   grossUsd: number;
-  /** the client's bonus, before any fee on it */
+  /** the client's bonus, before any fee on it — part of `grossUsd` */
   bonusUsd: number;
   /** the fee on the hours and on the bonus together */
   feeUsd: number;
@@ -87,7 +88,7 @@ export function computeAccount(
   return {
     account,
     units,
-    grossUsd: toUsd(gross),
+    grossUsd: toUsd(gross + bonus),
     bonusUsd: toUsd(bonus),
     feeUsd: toUsd(fee),
     earnedUsd,
