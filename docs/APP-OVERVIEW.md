@@ -68,7 +68,8 @@ All of this is enforced by Postgres row-level security, not by the page:
 ## Data model (`Period`, stored in `periods.data`)
 - `label`, `usdToPkr`, `timeFormat` (`hm`: 12.20 = 12h20m, or `decimal`).
 - `accounts[]` (clients/projects): name, owner, currency, rate, `entries[]`
-  (weekly hours), `feePct`, `adjustmentUsd`, `freelancerPct`, status,
+  (weekly hours), `feeKind` (`pct` or `flat`), `feePct`, `feeFlat`,
+  `adjustmentUsd`, `freelancerPct`, status,
   `receivedAmount` (null means follow the status), `aliases[]`, `paidDirect`,
   `cycleStart`/`cycleEnd` (the billing cycle, `YYYY-MM-DD`; '' means not
   set) and notes.
@@ -79,7 +80,10 @@ All of this is enforced by Postgres row-level security, not by the page:
 - `visibility` and `ignoredProjects[]`.
 
 ## Calculations (`src/lib/calc.ts`)
-- Earned = rate × hours − fee + adjustment.
+- Earned = rate × hours − fee + adjustment. The fee is a percentage of gross
+  (`feePct`) or a flat amount for the month in the account's currency
+  (`feeFlat`, when `feeKind` is `'flat'`); a month with nothing billed owes no
+  flat fee.
 - Team pool = earned × `freelancerPct`; the company keeps the remainder.
 - Received follows the status unless `receivedAmount` is typed in.
 - Pay = sum of (pool × share) + adjustment. Money taken comes off pay first

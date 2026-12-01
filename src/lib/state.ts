@@ -14,7 +14,9 @@ export function newAccount(partial: Partial<Account> = {}): Account {
     rate: 0,
     paidDirect: false,
     entries: [0],
+    feeKind: 'pct',
     feePct: 0,
+    feeFlat: 0,
     adjustmentUsd: 0,
     freelancerPct: 70,
     status: 'Pending',
@@ -127,7 +129,9 @@ export function normalize(state: AppState): AppState {
       a.currency ??= 'USD';
       a.paidDirect ??= false;
       a.entries = Array.isArray(a.entries) && a.entries.length ? a.entries : [0];
+      a.feeKind = a.feeKind === 'flat' ? 'flat' : 'pct';
       a.feePct ??= 0;
+      a.feeFlat ??= 0;
       a.adjustmentUsd ??= 0;
       a.receivedAmount ??= null;
       a.aliases ??= [];

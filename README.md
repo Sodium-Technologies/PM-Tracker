@@ -14,7 +14,10 @@ per period.
    gross, the fee deduction, one-off adjustments, earned, the PKR conversion,
    and the team/company split. An account can be billed in USD or settled
    directly in PKR (click the currency tag on the rate), and a fixed line is
-   simply a rate with a single unit.
+   simply a rate with a single unit. The fee is a percentage of the amount
+   before fee, or a flat amount for the month in the account's currency (click
+   the `%` tag beside it to switch); a month that bills nothing owes no flat
+   fee.
 2. **Division** — a staff × account matrix of percentage shares of each
    account's freelancer pool. Columns that don't add to 100% are flagged, with
    the unassigned amount shown in PKR.
@@ -388,6 +391,8 @@ npm run build && node scripts/e2e-week.mjs   # a week stays in its own month
 npx tsx scripts/week-checks.mts              # reading a pasted week
 ./scripts/rls-checks.sh                      # a private month is private
 npm run build && node scripts/e2e-fresh.mjs  # an open page notices a newer version
+npm run build && node scripts/e2e-fee.mjs    # a fee can be a percentage or a flat amount
+npx tsx scripts/fee-checks.mts               # how each kind of fee is worked out
 ```
 
 The version a page is running is shown at the bottom of the rail — the commit it
@@ -475,7 +480,9 @@ Per account, in that account's own currency:
 ```
 units          = sum(time entries)
 gross          = rate × units
-earned         = gross − gross × feePct + adjustment
+earned         = gross − fee + adjustment
+fee            = gross × feePct                     (a percentage fee)
+               = feeFlat, when gross > 0, else 0     (a flat fee for the month)
 freelancerPool = earned × freelancerPct        (company = earned − pool)
 ```
 

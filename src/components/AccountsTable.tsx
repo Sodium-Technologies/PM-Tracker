@@ -114,7 +114,23 @@ export default function AccountsTable({ period, periods, result, update, timeFor
                   <td className="fig mono">{hoursAsText(r.units)}</td>
                   <td className="fig mono">{fmtUsd(r.grossUsd)}</td>
                   <td className="fig">
-                    <NumberInput value={a.feePct} onChange={(v) => patch(a.id, { feePct: v })} width={48} unit="%" />
+                    <span className="unit">
+                      {a.feeKind === 'flat'
+                        ? <NumberInput key="flat" value={a.feeFlat} width={56} label={`Flat fee for ${a.name}`}
+                            onChange={(v) => patch(a.id, { feeFlat: v })} />
+                        : <NumberInput key="pct" value={a.feePct} width={48} label={`Fee for ${a.name}, percent`}
+                            onChange={(v) => patch(a.id, { feePct: v })} />}
+                      <button
+                        className="tag toggle"
+                        title={a.feeKind === 'flat'
+                          ? `A flat ${a.currency} fee for the month — click to make it a percentage`
+                          : 'A percentage of the amount before fee — click to make it a flat amount'}
+                        onClick={() => patch(a.id, { feeKind: a.feeKind === 'flat' ? 'pct' : 'flat' })}
+                      >{a.feeKind === 'flat' ? a.currency : '%'}</button>
+                    </span>
+                    {a.feeKind === 'flat' && a.feeFlat > 0 && !(a.rate * r.units > 0) && (
+                      <span className="sub" title="Nothing is billed this month, so the flat fee is not owed">not charged</span>
+                    )}
                   </td>
                   <td className="fig">
                     <NumberInput value={a.adjustmentUsd} onChange={(v) => patch(a.id, { adjustmentUsd: v })} width={64} />

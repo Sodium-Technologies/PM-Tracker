@@ -43,7 +43,8 @@ export function templateSheet(period: Period): XLSX.WorkSheet {
       acc.name,
       acc.rate,
       acc.entries.length > 1 ? null : round2(a.units), // compound entries become a formula below
-      acc.feePct ? round2(acc.feePct) / 100 : null,
+      // The sheet's fee column is a fraction; a flat fee goes into the formula.
+      acc.feeKind !== 'flat' && acc.feePct ? round2(acc.feePct) / 100 : null,
       acc.adjustmentUsd || null,
       null, null, null, null, null, null,
       acc.status,
@@ -95,7 +96,9 @@ export function templateSheet(period: Period): XLSX.WorkSheet {
     const earnedNative = inPkr ? a.earnedPkr : a.earnedUsd;
     if (acc.entries.length > 1) set(`${C.hours}${r}`, acc.entries.join('+'), a.units);
     const gross = `${C.rate}${r}*${C.hours}${r}`;
-    const feeTerm = acc.feePct ? `-(${gross})*${C.fee}${r}` : '';
+    const feeTerm = acc.feeKind === 'flat'
+      ? (acc.feeFlat ? `-IF((${gross})>0,${acc.feeFlat},0)` : '')
+      : acc.feePct ? `-(${gross})*${C.fee}${r}` : '';
     const adjTerm = acc.adjustmentUsd ? `+${C.adj}${r}` : '';
     set(`${C.earned}${r}`, `(${gross})${feeTerm}${adjTerm}`, earnedNative);
     set(`${C.earnedPkr}${r}`, inPkr ? `${C.earned}${r}` : `${C.earned}${r}*${C.conv}$2`, a.earnedPkr);

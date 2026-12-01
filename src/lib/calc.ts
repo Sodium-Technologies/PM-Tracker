@@ -37,6 +37,13 @@ export interface AccountResult {
  *  is matched the same way everywhere. */
 export const isReceived = (status: string) => /received/i.test(status || '');
 
+/** The fee on one account's gross, in the account's own currency: a share of
+ *  it, or a flat amount — which a month that bills nothing does not owe. */
+export function accountFee(account: Pick<Account, 'feeKind' | 'feePct' | 'feeFlat'>, gross: number): number {
+  if (account.feeKind === 'flat') return gross > 0 ? Number(account.feeFlat) || 0 : 0;
+  return gross * ((Number(account.feePct) || 0) / 100);
+}
+
 export function computeAccount(
   account: Account,
   staff: StaffMember[],
@@ -47,7 +54,7 @@ export function computeAccount(
   // All of the arithmetic happens in the account's own currency, then converts
   // once — an account settled in PKR never depends on the conversion rate.
   const gross = account.rate * units;
-  const fee = gross * (account.feePct / 100);
+  const fee = accountFee(account, gross);
   const earned = gross - fee + (Number(account.adjustmentUsd) || 0);
   const inPkr = account.currency === 'PKR';
   const toUsd = (v: number) => (inPkr ? (usdToPkr ? v / usdToPkr : 0) : v);

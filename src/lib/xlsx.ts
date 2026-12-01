@@ -324,7 +324,10 @@ export function exportWorkbook(periods: Period[], filename: string) {
     for (const a of res.accounts) {
       rows.push([
         a.account.name, a.account.owner, a.account.currency, a.account.rate, a.units, a.grossUsd,
-        a.account.feePct, a.feeUsd, a.account.adjustmentUsd, a.earnedUsd, a.earnedPkr,
+        // A flat fee says so, in the account's currency; the Fee column beside it
+        // is the fee in USD either way.
+        a.account.feeKind === 'flat' ? `${a.account.feeFlat} ${a.account.currency} flat` : a.account.feePct,
+        a.feeUsd, a.account.adjustmentUsd, a.earnedUsd, a.earnedPkr,
         a.receivedUsd, a.receivedPkr, a.outstandingUsd, a.receivedIsManual ? 'entered' : 'status',
         a.account.freelancerPct, a.freelancerUsd, a.freelancerPkr, a.companyUsd, a.companyPkr,
         a.account.status, a.account.notes, a.account.cycleStart ?? '', a.account.cycleEnd ?? '',

@@ -18,10 +18,17 @@ export interface Account {
   rate: number;
   /** Individual time entries (weeks, invoices, units). Summed to get hours/units. */
   entries: number[];
+  /** How the fee is stated: a percentage of gross (`feePct`), or one flat amount
+   *  for the month (`feeFlat`). Some clients are charged a fixed fee rather than
+   *  a cut. Both numbers are kept, so switching back and forth loses neither. */
+  feeKind: 'pct' | 'flat';
   /** Fee deduction withheld from gross, as a percentage (e.g. 1, 10, 15).
    *  Mirrors the "Fee Deduction" column in the mastersheet, which holds it as a
-   *  fraction (0.15). */
+   *  fraction (0.15). Used when `feeKind` is 'pct'. */
   feePct: number;
+  /** A flat fee for the month, in `currency`. Used when `feeKind` is 'flat', and
+   *  only in a month that bills something — a quiet month owes no fee. */
+  feeFlat: number;
   /** Free-form correction applied after the fee, in `currency`
    *  (refunds, bonuses, true-ups). */
   adjustmentUsd: number;
