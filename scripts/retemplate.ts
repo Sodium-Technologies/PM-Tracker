@@ -100,7 +100,12 @@ export function templateSheet(period: Period): XLSX.WorkSheet {
       ? (acc.feeFlat ? `-IF((${gross})>0,${acc.feeFlat},0)` : '')
       : acc.feePct ? `-(${gross})*${C.fee}${r}` : '';
     const adjTerm = acc.adjustmentUsd ? `+${C.adj}${r}` : '';
-    set(`${C.earned}${r}`, `(${gross})${feeTerm}${adjTerm}`, earnedNative);
+    // The sheet has no bonus column: the bonus, less any percentage fee on it,
+    // goes into the formula.
+    const bonusTerm = acc.bonus
+      ? (acc.feeKind !== 'flat' && acc.feePct ? `+${acc.bonus}*(1-${C.fee}${r})` : `+${acc.bonus}`)
+      : '';
+    set(`${C.earned}${r}`, `(${gross})${feeTerm}${bonusTerm}${adjTerm}`, earnedNative);
     set(`${C.earnedPkr}${r}`, inPkr ? `${C.earned}${r}` : `${C.earned}${r}*${C.conv}$2`, a.earnedPkr);
     set(`${C.freelancer}${r}`, `${C.earned}${r}*${acc.freelancerPct / 100}`,
       round2(earnedNative * (acc.freelancerPct / 100)));

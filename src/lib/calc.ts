@@ -14,6 +14,9 @@ export interface AccountResult {
   /** time on this account, in hours */
   units: number;
   grossUsd: number;
+  /** the client's bonus, before any fee on it */
+  bonusUsd: number;
+  /** the fee on the hours and on the bonus together */
   feeUsd: number;
   earnedUsd: number;
   earnedPkr: number;
@@ -44,6 +47,12 @@ export function accountFee(account: Pick<Account, 'feeKind' | 'feePct' | 'feeFla
   return gross * ((Number(account.feePct) || 0) / 100);
 }
 
+/** The fee on a client's bonus: a percentage fee takes its share, as the
+ *  platform does; a flat fee is for the month and is not charged twice. */
+export function bonusFee(account: Pick<Account, 'feeKind' | 'feePct'>, bonus: number): number {
+  return account.feeKind === 'flat' ? 0 : bonus * ((Number(account.feePct) || 0) / 100);
+}
+
 export function computeAccount(
   account: Account,
   staff: StaffMember[],
@@ -54,8 +63,9 @@ export function computeAccount(
   // All of the arithmetic happens in the account's own currency, then converts
   // once — an account settled in PKR never depends on the conversion rate.
   const gross = account.rate * units;
-  const fee = accountFee(account, gross);
-  const earned = gross - fee + (Number(account.adjustmentUsd) || 0);
+  const bonus = Number(account.bonus) || 0;
+  const fee = accountFee(account, gross) + bonusFee(account, bonus);
+  const earned = gross + bonus - fee + (Number(account.adjustmentUsd) || 0);
   const inPkr = account.currency === 'PKR';
   const toUsd = (v: number) => (inPkr ? (usdToPkr ? v / usdToPkr : 0) : v);
   const toPkr = (v: number) => (inPkr ? v : v * usdToPkr);
@@ -78,6 +88,7 @@ export function computeAccount(
     account,
     units,
     grossUsd: toUsd(gross),
+    bonusUsd: toUsd(bonus),
     feeUsd: toUsd(fee),
     earnedUsd,
     earnedPkr: toPkr(earned),
@@ -118,6 +129,7 @@ export interface PeriodResult {
   staff: StaffResult[];
   totals: {
     grossUsd: number;
+    bonusUsd: number;
     feeUsd: number;
     earnedUsd: number;
     earnedPkr: number;
@@ -211,6 +223,7 @@ export function computePeriod(period: Period): PeriodResult {
 
   const t = {
     grossUsd: sum(accounts.map((a) => a.grossUsd)),
+    bonusUsd: sum(accounts.map((a) => a.bonusUsd)),
     feeUsd: sum(accounts.map((a) => a.feeUsd)),
     earnedUsd: sum(accounts.map((a) => a.earnedUsd)),
     earnedPkr: sum(accounts.map((a) => a.earnedPkr)),

@@ -29,6 +29,12 @@ export interface Account {
   /** A flat fee for the month, in `currency`. Used when `feeKind` is 'flat', and
    *  only in a month that bills something — a quiet month owes no fee. */
   feeFlat: number;
+  /** A bonus from the client this month, in `currency`, as the client paid it.
+   *  A percentage fee takes its share of it as it does of the hours; a flat fee
+   *  is not charged on it again. What is left is split like the rest of the
+   *  account. Upwork bonuses read off a report arrive already net of Upwork's fee
+   *  and go into the adjustment instead. */
+  bonus: number;
   /** Free-form correction applied after the fee, in `currency`
    *  (refunds, bonuses, true-ups). */
   adjustmentUsd: number;

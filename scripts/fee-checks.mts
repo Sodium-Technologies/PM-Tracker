@@ -46,6 +46,19 @@ const pkr = computeAccount(newAccount({ currency: 'PKR', rate: 1000, entries: [1
 is('a PKR account: the flat fee is PKR', near(pkr.earnedPkr), 8000);
 is('a PKR account: the fee shown in USD converts', near(pkr.feeUsd), near(2000 / 280));
 
+// A client bonus: the percentage fee takes its share, a flat fee does not.
+const withBonus = computeAccount(newAccount({ rate: 10, entries: [40], feePct: 10, bonus: 100, freelancerPct: 70 }), [], 280, 'decimal');
+is('bonus: shown before fee', withBonus.bonusUsd, 100);
+is('bonus: a 10% fee takes 10% of it too', withBonus.feeUsd, 50);
+is('bonus: estimated is hours and bonus, less the fee', withBonus.earnedUsd, 450);
+is('bonus: split like the rest of the account', near(withBonus.freelancerUsd), 315);
+const flatBonus = computeAccount({ ...usd, bonus: 100 }, [], 280, 'decimal');
+is('bonus: a flat fee is not charged again on it', [flatBonus.feeUsd, flatBonus.earnedUsd], [50, 450]);
+const pkrBonus = computeAccount(newAccount({ currency: 'PKR', rate: 1000, entries: [10], feePct: 10, bonus: 5000 }), [], 280, 'decimal');
+is('bonus: in a PKR account it is PKR', near(pkrBonus.earnedPkr), 13500);
+is('bonus: a new month starts without last month\'s bonus',
+  rollForward({ ...newPeriod('May 2026'), accounts: [newAccount({ bonus: 100 })] }).accounts[0].bonus, 0);
+
 // Months.
 const p = newPeriod('October 2026');
 p.accounts = [usd, newAccount({ rate: 10, entries: [10], feePct: 10 })];

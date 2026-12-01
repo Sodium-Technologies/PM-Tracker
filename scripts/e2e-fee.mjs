@@ -28,7 +28,7 @@ const ok = (label, cond, detail = '') => {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${detail ? ' — ' + detail : ''}`);
 };
 
-const account = (id, name, entries, feePct) => ({
+const account = (id, name, entries, feePct) => ({ bonus: 0,
   id, name, owner: '', currency: 'USD', rate: 10, entries, feePct, adjustmentUsd: 0, freelancerPct: 70,
   status: 'Pending', receivedAmount: null, aliases: [], paidDirect: false, cycleStart: '', cycleEnd: '',
   bonusIds: [], notes: '',
@@ -96,6 +96,17 @@ await type(page.getByLabel('Flat fee for Quiet'), '25');
 ok('a month with nothing billed owes no flat fee', (await estimated('Quiet')) === '$0.00', await estimated('Quiet'));
 ok('and the row says so', /not charged/.test(await row('Quiet').innerText())
   && /Nothing is billed/.test(await row('Quiet').locator('span.sub[title]').getAttribute('title')));
+
+// A client bonus: a 10% fee takes its share, a flat fee does not.
+await type(page.getByLabel('Bonus from Luxe'), '100');
+ok('a bonus under a flat fee adds in full', (await estimated('Luxe')) === '$450.00', await estimated('Luxe'));
+await feeTag('Luxe').click();
+await page.waitForTimeout(150);
+ok('under a 10% fee it adds $90', (await estimated('Luxe')) === '$450.00', await estimated('Luxe'));
+ok('and the fee total counts the fee on the bonus', (await footerFee()) === '$50.00', await footerFee());
+await feeTag('Luxe').click();
+await page.waitForTimeout(150);
+await type(page.getByLabel('Bonus from Luxe'), '0');
 
 // The Excel download says which kind of fee each account has.
 const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as Excel' }).click()]);

@@ -17,7 +17,9 @@ per period.
    simply a rate with a single unit. The fee is a percentage of the amount
    before fee, or a flat amount for the month in the account's currency (click
    the `%` tag beside it to switch); a month that bills nothing owes no flat
-   fee.
+   fee. A client's bonus goes in the **Bonus** column as the client paid it: a
+   percentage fee takes its share of it, a flat fee is not charged again, and
+   the rest is split like the account. A new month starts with no bonus.
 2. **Division** — a staff × account matrix of percentage shares of each
    account's freelancer pool. Columns that don't add to 100% are flagged, with
    the unassigned amount shown in PKR.
@@ -480,8 +482,8 @@ Per account, in that account's own currency:
 ```
 units          = sum(time entries)
 gross          = rate × units
-earned         = gross − fee + adjustment
-fee            = gross × feePct                     (a percentage fee)
+earned         = gross + bonus − fee + adjustment
+fee            = (gross + bonus) × feePct           (a percentage fee)
                = feeFlat, when gross > 0, else 0     (a flat fee for the month)
 freelancerPool = earned × freelancerPct        (company = earned − pool)
 ```

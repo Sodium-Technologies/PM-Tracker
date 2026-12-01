@@ -17,6 +17,7 @@ export function newAccount(partial: Partial<Account> = {}): Account {
     feeKind: 'pct',
     feePct: 0,
     feeFlat: 0,
+    bonus: 0,
     adjustmentUsd: 0,
     freelancerPct: 70,
     status: 'Pending',
@@ -66,7 +67,7 @@ export function rollForward(period: Period, label?: string): Period {
     // The billing cycle moves on by a month, on the client's own calendar.
     const cycle = nextCycle(a.cycleStart ?? '', a.cycleEnd ?? '');
     return {
-      ...a, id, entries: [0], adjustmentUsd: 0, status: 'Pending', receivedAmount: null, notes: '',
+      ...a, id, entries: [0], bonus: 0, adjustmentUsd: 0, status: 'Pending', receivedAmount: null, notes: '',
       cycleStart: cycle.start, cycleEnd: cycle.end,
       // The adjustment starts again at nothing, and so do the bonuses in it.
       bonusIds: [],
@@ -132,6 +133,7 @@ export function normalize(state: AppState): AppState {
       a.feeKind = a.feeKind === 'flat' ? 'flat' : 'pct';
       a.feePct ??= 0;
       a.feeFlat ??= 0;
+      a.bonus ??= 0;
       a.adjustmentUsd ??= 0;
       a.receivedAmount ??= null;
       a.aliases ??= [];
