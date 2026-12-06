@@ -1034,3 +1034,8 @@ tr.spent-share td { padding-top: 0; }
 /* ---------- last month's left to send, brought in */
 .carry-row dt .check { display: inline-flex; align-items: center; gap: 6px; font-weight: inherit; font-size: inherit; color: inherit; }
 .carry-row dt .check input { margin: 0; }
+
+/* ---------- received: fill in full, clear */
+.received-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.th-with-action { display: inline-flex; align-items: baseline; gap: 8px; }
+.th-with-action .link.tiny { text-transform: none; letter-spacing: 0; }

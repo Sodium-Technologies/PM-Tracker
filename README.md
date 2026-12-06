@@ -407,6 +407,7 @@ npx tsx scripts/fee-checks.mts               # how each kind of fee is worked ou
 npx tsx scripts/payroll-checks.mts           # a whole month's pay, worked by hand
 npm run build && node scripts/e2e-shared.mjs # a cost shared with a team member
 npm run build && node scripts/e2e-carry.mjs  # last month's left to send, brought in
+npm run build && node scripts/e2e-received.mjs # Received: fill in full, clear, clear all
 ```
 
 The version a page is running is shown at the bottom of the rail — the commit it

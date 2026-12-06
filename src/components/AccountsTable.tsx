@@ -1,12 +1,22 @@
 import React from 'react';
 import type { Account, Period } from '../lib/types';
-import { fmtPkr, fmtUsd, round2, type PeriodResult } from '../lib/calc';
+import { fmtPkr, fmtUsd, isReceived, round2, type AccountResult, type PeriodResult } from '../lib/calc';
 import { hoursAsText } from '../lib/time';
 import { DateInput, EditOnly, EntriesInput, NumberInput, OptionalNumberInput, TextInput } from './Fields';
 import { newAccount } from '../lib/state';
 import { cycleDays, fmtCycle, monthCycle } from '../lib/cycle';
 import { useCanEdit } from '../lib/access';
 import WeekImport from './WeekImport';
+
+/** The whole estimate, in the account's own currency — what "received in
+ *  full" means. */
+const fullOf = (r: AccountResult) => round2(r.account.currency === 'PKR' ? r.earnedPkr : r.earnedUsd);
+/** Nothing received yet: the box empties, and a status that said "received"
+ *  (from an imported sheet) stops filling it back in. */
+const clearReceived = (a: Account): Partial<Account> => ({
+  receivedAmount: null,
+  status: isReceived(a.status) ? 'Pending' : a.status,
+});
 
 export default function AccountsTable({ period, periods, result, update, timeFormat }: {
   period: Period;
@@ -24,6 +34,7 @@ export default function AccountsTable({ period, periods, result, update, timeFor
     });
 
   const t = result.totals;
+  const anyReceived = period.accounts.some((a) => (a.receivedAmount !== null && a.receivedAmount !== undefined) || isReceived(a.status));
   // A client added to "October 2026" bills for October until somebody says
   // otherwise; one added to a month with no month in its name starts blank.
   const month = monthCycle(period.label);
@@ -49,6 +60,7 @@ export default function AccountsTable({ period, periods, result, update, timeFor
         <div className="head-actions">
           <EditOnly>
             <button className="btn" onClick={() => setWeek(true)}>Add a week</button>
+
             {month && unset > 0 && (
               <button className="btn" title={`Set the billing cycle of every client that has none to ${fmtCycle(month.start, month.end)}`}
                 onClick={() => update((d) => d.accounts.forEach((a) => {
@@ -79,7 +91,20 @@ export default function AccountsTable({ period, periods, result, update, timeFor
               <th className="fig">Fee</th>
               <th className="fig" title="A correction after the fee — a refund, a true-up">Adjustment</th>
               <th className="fig" title="What the work is worth, whether or not it has been paid">Estimated</th>
-              <th className="fig" title="What the client has actually sent — type it as the money arrives. A part payment is fine; the rest shows as outstanding.">Received</th>
+              <th className="fig" title="What the client has actually sent — type it as the money arrives. A part payment is fine; the rest shows as outstanding.">
+                <span className="th-with-action">
+                  Received
+                  {anyReceived && (
+                    <EditOnly>
+                      <button className="link tiny" title="Empty the Received column for every client"
+                        onClick={() => {
+                          if (!confirm(`Clear what was received from every client in ${period.label}?`)) return;
+                          update((d) => d.accounts.forEach((a) => Object.assign(a, clearReceived(a))));
+                        }}>clear all</button>
+                    </EditOnly>
+                  )}
+                </span>
+              </th>
               <th className="fig" title="Estimated, less received">Outstanding</th>
               <th className="fig">In PKR</th>
               <th className="fig">Team gets</th>
@@ -149,12 +174,19 @@ export default function AccountsTable({ period, periods, result, update, timeFor
                       placeholder={round2(a.currency === 'PKR' ? r.receivedPkr : r.receivedUsd).toString()}
                       onChange={(v) => patch(a.id, { receivedAmount: v })}
                     />
-                    {r.receivedIsManual && (
-                      <EditOnly>
-                        <button className="link tiny" title="Go back to following the status"
-                          onClick={() => patch(a.id, { receivedAmount: null })}>auto</button>
-                      </EditOnly>
-                    )}
+                    <EditOnly>
+                      <span className="received-actions">
+                        {Math.abs((r.receivedIsManual ? Number(a.receivedAmount) || 0 : -1) - fullOf(r)) > 0.005 && (
+                          <button className="link tiny" title={`Received in full: ${a.currency === 'PKR' ? fmtPkr(fullOf(r)) : fmtUsd(fullOf(r))}`}
+                            aria-label={`${a.name} received in full`}
+                            onClick={() => patch(a.id, { receivedAmount: fullOf(r) })}>full</button>
+                        )}
+                        {(r.receivedIsManual || isReceived(a.status)) && (
+                          <button className="link tiny" title="Nothing received yet" aria-label={`Clear what was received from ${a.name}`}
+                            onClick={() => patch(a.id, clearReceived(a))}>clear</button>
+                        )}
+                      </span>
+                    </EditOnly>
                   </td>
                   <td className={`fig mono${r.outstandingUsd > 0.005 ? ' alloc-off' : ' sub-fig'}`}>
                     {r.outstandingUsd > 0.005 ? fmtUsd(r.outstandingUsd) : '—'}
