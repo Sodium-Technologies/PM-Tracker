@@ -76,7 +76,10 @@ export default function DivisionMatrix({ period, result, update, onApplyPaidHere
                     const m = d.staff.find((x) => x.id === s.staff.id); if (m) m.name = v;
                   })} />
                 </td>
-                <td className="fig mono total">{fmtPkr(s.payPkr)}</td>
+                <td className="fig mono total">
+                  {fmtPkr(s.payPkr)}
+                  {s.costsPkr > 0.5 && <span className="sub" title="Their part of costs shared with the company, from Money already spent there">after {fmtPkr(s.costsPkr)} shared costs</span>}
+                </td>
                 <td className="fig mono sub-fig">{fmtUsd(s.payUsd)}</td>
                 <td className="fig">
                   <NumberInput value={s.staff.advancePkr} width={78}

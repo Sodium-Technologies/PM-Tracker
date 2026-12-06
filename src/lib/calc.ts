@@ -119,6 +119,9 @@ export interface StaffResult {
   byAccount: Record<string, number>;
   /** pay from the division matrix, before the manual adjustment */
   sharePkr: number;
+  /** their part of costs shared with the company (Connects and the like) —
+   *  already taken off `payPkr` */
+  costsPkr: number;
   payPkr: number;
   payUsd: number;
   /** of what they took, the part that is an advance on this month's pay */
@@ -198,7 +201,12 @@ export function computePeriod(period: Period): PeriodResult {
       if (amount) byAccount[ar.account.id] = amount;
       sharePkr += amount;
     }
-    const payPkr = sharePkr + (Number(s.adjustmentPkr) || 0);
+    // Their part of any cost they share with the company comes off their pay;
+    // the cost itself, in full, is already spent on the receiving side.
+    const costsPkr = sum(period.reimbursements
+      .filter((x) => x.staffId && x.staffId === s.id)
+      .map((x) => Number(x.staffUsd) || 0)) * rate;
+    const payPkr = sharePkr + (Number(s.adjustmentPkr) || 0) - costsPkr;
     // Money taken comes off this month's pay first. Only what is left over once
     // the pay is used up is a draw — taking PKR 50,000 against PKR 80,000 of pay
     // is an advance, and the remaining PKR 30,000 is still owed.
@@ -220,6 +228,7 @@ export function computePeriod(period: Period): PeriodResult {
       staff: s,
       byAccount,
       sharePkr,
+      costsPkr,
       payPkr,
       payUsd: rate ? payPkr / rate : 0,
       advanceAgainstPayPkr,

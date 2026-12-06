@@ -10,7 +10,7 @@
  * was worked out by hand — the working is in the comments — not by the app.
  */
 import { computePeriod } from '../src/lib/calc';
-import { newAccount, newPeriod, newStaff } from '../src/lib/state';
+import { newAccount, newPeriod, newStaff, rollForward } from '../src/lib/state';
 
 let bad = 0;
 const is = (label: string, got: number, want: number) => {
@@ -123,6 +123,28 @@ is('advances', r.ledger.advancesPkr, 99100);
 is('draws', r.ledger.drawsPkr, 10900);
 // 182,000 − 2,800 − 113,000 − 4,000 − 50,000 = 12,200.
 is('left to send', r.ledger.remainingPkr, 12200);
+
+// A cost shared with a team member: $15 of Connects, $6 of it Ali's part.
+// The whole $15 (PKR 4,200) is spent on this side; Ali's $6 (PKR 1,680) comes
+// off his pay: 107,900 − 1,680 = 106,220, still owed 66,220; the company bears
+// the other $9. Left to send: 182,000 − (2,800 + 4,200) − 113,000 − 4,000 −
+// 50,000 = 8,000.
+const shared = computePeriod({
+  ...p, reimbursements: [...p.reimbursements, { id: 'c', label: 'Connects', amountUsd: 15, staffId: 'ali', staffUsd: 6 }],
+});
+const ali2 = shared.staff.find((x) => x.staff.id === 'ali')!;
+is('shared cost: Ali carries his part', ali2.costsPkr, 1680);
+is('shared cost: taken off his pay', ali2.payPkr, 106220);
+is('shared cost: still owed to Ali', ali2.stillOwedPkr, 66220);
+is('shared cost: the whole cost is spent there', shared.ledger.reimbursementsPkr, 7000);
+is('shared cost: left to send', shared.ledger.remainingPkr, 8000);
+is("shared cost: the company's part is what's left of it", shared.ledger.transferablePkr, 264000 - 1680);
+is('shared cost: Sara is untouched', shared.staff.find((x) => x.staff.id === 'sara')!.payPkr, 59100);
+const next = rollForward({ ...p, reimbursements: [{ id: 'c', label: 'Connects', amountUsd: 15, staffId: 'ali', staffUsd: 6 }] });
+const nextAli = next.staff.find((m) => m.name === 'Ali')!;
+const kept = next.reimbursements[0].staffId === nextAli.id && next.reimbursements[0].staffUsd === 6;
+if (!kept) bad++;
+console.log(`${kept ? 'PASS' : 'FAIL'}  a new month keeps the cost shared with the same person`);
 
 // Shares that do not reach 100% leave money with nobody, and say so.
 const short = computePeriod({ ...p, staff: [newStaff({ name: 'Only', shares: { luxe: 0.5 } })] });

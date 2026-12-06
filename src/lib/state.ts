@@ -73,11 +73,14 @@ export function rollForward(period: Period, label?: string): Period {
       bonusIds: [],
     };
   });
+  const staffIds: Record<string, string> = {};
   const staff = period.staff.map((s) => {
     const shares: Record<string, number> = {};
     for (const [oldId, v] of Object.entries(s.shares)) if (idMap[oldId]) shares[idMap[oldId]] = v;
+    const id = uid();
+    staffIds[s.id] = id;
     // What somebody took last month is last month's business.
-    return { ...s, id: uid(), shares, adjustmentPkr: 0, advancePkr: 0 };
+    return { ...s, id, shares, adjustmentPkr: 0, advancePkr: 0 };
   });
   return {
     id: uid(),
@@ -93,7 +96,10 @@ export function rollForward(period: Period, label?: string): Period {
     ignoredProjects: [...(period.ignoredProjects ?? [])],
     accounts,
     staff,
-    reimbursements: period.reimbursements.map((r) => ({ ...r, id: uid() })),
+    // A cost shared with someone stays shared with the same person.
+    reimbursements: period.reimbursements.map((r) => ({
+      ...r, id: uid(), staffId: r.staffId ? staffIds[r.staffId] ?? '' : r.staffId,
+    })),
     otherPayables: period.otherPayables.map((x) => ({ ...x, id: uid(), amountPkr: 0 })),
     withheld: [],
     // A local wage is usually a standing arrangement — a salary, a fixed share —

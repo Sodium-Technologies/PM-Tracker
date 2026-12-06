@@ -55,7 +55,9 @@ export function summariesFor(period: Period): { member: string; summary: TeamSum
             };
           }),
         sharePkr: s.sharePkr,
-        adjustmentPkr: Number(s.staff.adjustmentPkr) || 0,
+        // Their part of a shared cost shows as part of the adjustment, so the
+        // pay they see still adds up.
+        adjustmentPkr: (Number(s.staff.adjustmentPkr) || 0) - s.costsPkr,
         payPkr: s.payPkr,
         payUsd: s.payUsd,
         takenPkr: Math.max(0, Number(s.staff.advancePkr) || 0),

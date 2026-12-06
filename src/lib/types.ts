@@ -96,7 +96,13 @@ export interface StaffMember {
 export interface Reimbursement {
   id: string;
   label: string;
+  /** the whole cost, whoever bears it */
   amountUsd: number;
+  /** A cost shared with a team member — Upwork Connects, say, where the split
+   *  is worked out elsewhere: who pays a part, and how much of it, in USD. That
+   *  part comes off their pay; the company bears the rest. */
+  staffId?: string;
+  staffUsd?: number;
 }
 
 /** A free-form PKR line: money owed on top of the division (otherPayables),

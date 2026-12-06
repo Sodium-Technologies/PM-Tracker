@@ -28,6 +28,10 @@ per period.
    per-account breakdown and manual corrections), **wages paid here**,
    reimbursements, payables outside the matrix, amounts held back, transfers
    already made, and what still has to be remitted.
+   A cost shared with a team member — Upwork Connects, where the split is
+   worked out elsewhere — is entered once, in full, under **Money already spent
+   there**; choose who shares it and type their part, which comes off their pay.
+   The company bears the rest.
 
 ### Adding weeks off Upwork
 
@@ -397,6 +401,7 @@ npm run build && node scripts/e2e-fresh.mjs  # an open page notices a newer vers
 npm run build && node scripts/e2e-fee.mjs    # a fee can be a percentage or a flat amount
 npx tsx scripts/fee-checks.mts               # how each kind of fee is worked out
 npx tsx scripts/payroll-checks.mts           # a whole month's pay, worked by hand
+npm run build && node scripts/e2e-shared.mjs # a cost shared with a team member
 ```
 
 The version a page is running is shown at the bottom of the rail — the commit it

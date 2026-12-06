@@ -350,9 +350,12 @@ export function exportWorkbook(periods: Period[], filename: string) {
     rows.push(['TOTAL', res.totals.staffPayPkr, '', ...res.accounts.map((a) => round2(a.allocated))]);
 
     rows.push([], ['Reimbursements']);
-    rows.push(['Label', 'USD', 'PKR']);
-    for (const r of p.reimbursements)
-      rows.push([r.label, r.amountUsd, round2(r.amountUsd * p.usdToPkr)]);
+    rows.push(['Label', 'USD', 'PKR', 'Shared with', 'Their part USD', 'Company part USD']);
+    for (const r of p.reimbursements) {
+      const who = r.staffId ? p.staff.find((m) => m.id === r.staffId)?.name ?? '' : '';
+      const theirs = who ? Number(r.staffUsd) || 0 : 0;
+      rows.push([r.label, r.amountUsd, round2(r.amountUsd * p.usdToPkr), who, theirs, round2(r.amountUsd - theirs)]);
+    }
 
     rows.push([], ['Settlement (PKR)']);
     rows.push(['Team payouts', res.totals.staffPayPkr]);

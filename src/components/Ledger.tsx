@@ -1,5 +1,5 @@
 import type { LineItem, Period } from '../lib/types';
-import { fmtPkr, negativePkr, round2, type PeriodResult } from '../lib/calc';
+import { fmtPkr, fmtUsd, negativePkr, round2, type PeriodResult } from '../lib/calc';
 import { blurOnWheel, EditOnly, NumberInput, TextInput } from './Fields';
 import { useCanEdit } from '../lib/access';
 import { uid } from '../lib/state';
@@ -131,17 +131,7 @@ export default function Ledger({ period, result, update }: {
       </div>
 
       <div className="stack">
-        <LineItems
-          title="Money already spent there"
-          hint="in USD — subscriptions, advances"
-          rows={period.reimbursements.map((r) => ({ id: r.id, label: r.label, amountPkr: round2(r.amountUsd * period.usdToPkr) }))}
-          usd={period.reimbursements}
-          period={period}
-          onAdd={() => update((d) => d.reimbursements.push({ id: uid(), label: 'Expense', amountUsd: 0 }))}
-          onLabel={(id, v) => update((d) => { const x = d.reimbursements.find((y) => y.id === id); if (x) x.label = v; })}
-          onAmount={(id, v) => update((d) => { const x = d.reimbursements.find((y) => y.id === id); if (x) x.amountUsd = v; })}
-          onRemove={(id) => update((d) => { d.reimbursements = d.reimbursements.filter((y) => y.id !== id); })}
-        />
+        <SpentThere period={period} update={update} />
 
         <LineItems
           title="Other people to pay"
@@ -246,6 +236,76 @@ function PayPerson({ period, result, update }: {
         </>
       )}
     </span>
+  );
+}
+
+/** Money already spent on the receiving side, in USD. A cost can be shared
+ *  with a team member — Upwork Connects, say, split by a rule worked out
+ *  elsewhere: the whole cost is entered here, the member's part comes off their
+ *  pay, and the company bears the rest. */
+function SpentThere({ period, update }: { period: Period; update: Update }) {
+  const canEdit = useCanEdit();
+  const set = (id: string, fn: (x: Period['reimbursements'][number]) => void) =>
+    update((d) => { const x = d.reimbursements.find((y) => y.id === id); if (x) fn(x); });
+  const people = period.staff.filter((m) => m.name.trim());
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Money already spent there <span className="hint">in USD — subscriptions, Connects, fees</span></h2>
+        <EditOnly><button className="btn" onClick={() => update((d) => d.reimbursements.push({ id: uid(), label: 'Expense', amountUsd: 0 }))}>Add</button></EditOnly>
+      </div>
+      <table>
+        <tbody>
+          {period.reimbursements.map((r) => {
+            const who = r.staffId ? people.find((m) => m.id === r.staffId) : undefined;
+            const theirs = who ? Number(r.staffUsd) || 0 : 0;
+            const company = (Number(r.amountUsd) || 0) - theirs;
+            return (
+              <React.Fragment key={r.id}>
+                <tr className="spent-row">
+                  <td><TextInput value={r.label} onChange={(v) => set(r.id, (x) => { x.label = v; })} /></td>
+                  <td className="fig"><NumberInput value={r.amountUsd} label={`${r.label}, whole cost`} width={68} unit="USD"
+                    onChange={(v) => set(r.id, (x) => { x.amountUsd = v; })} /></td>
+                  <td className="fig mono sub">{fmtPkr(round2(r.amountUsd * period.usdToPkr))}</td>
+                  <td>
+                    <EditOnly>
+                      <button className="btn icon" aria-label={`Remove ${r.label}`}
+                        onClick={() => update((d) => { d.reimbursements = d.reimbursements.filter((y) => y.id !== r.id); })}>×</button>
+                    </EditOnly>
+                  </td>
+                </tr>
+                <tr className="spent-share">
+                  <td colSpan={4}>
+                    <span className="share-line">
+                      <span className="hint">Shared with</span>
+                      <select className="cell-input" value={who ? who.id : ''} disabled={!canEdit}
+                        aria-label={`Who shares ${r.label}`}
+                        onChange={(e) => set(r.id, (x) => { x.staffId = e.target.value || undefined; if (!e.target.value) x.staffUsd = 0; })}>
+                        <option value="">Nobody — the company pays it all</option>
+                        {people.map((m) => <option key={m.id} value={m.id}>{m.name.trim()}</option>)}
+                      </select>
+                      {who && (
+                        <>
+                          <span className="hint">pays</span>
+                          <NumberInput value={theirs} label={`${who.name.trim()}'s part of ${r.label}`} width={60} unit="USD"
+                            onChange={(v) => set(r.id, (x) => { x.staffUsd = v; })} />
+                          <span className={`hint${company < -0.005 ? ' alloc-off' : ''}`}>
+                            {company < -0.005
+                              ? `more than the whole cost, by ${fmtUsd(-company)}`
+                              : `off their pay · company pays ${fmtUsd(company)}`}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              </React.Fragment>
+            );
+          })}
+          {!period.reimbursements.length && <tr><td className="empty">None.</td></tr>}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
