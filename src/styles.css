@@ -1030,3 +1030,7 @@ tr.spent-row td { border-bottom: 0; }
 tr.spent-share td { padding-top: 0; }
 .share-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .share-line select.cell-input { width: auto; max-width: 260px; }
+
+/* ---------- last month's left to send, brought in */
+.carry-row dt .check { display: inline-flex; align-items: center; gap: 6px; font-weight: inherit; font-size: inherit; color: inherit; }
+.carry-row dt .check input { margin: 0; }

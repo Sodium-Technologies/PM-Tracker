@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { Account, Period, StaffMember } from './types';
-import { computePeriod, round2, sum as sumEntries } from './calc';
+import { carryFor, computePeriod, round2, sum as sumEntries } from './calc';
 import { addr, evalCell, formulaOf, rawValue, referencesCell, splitEntries } from './sheetFormula';
 import { newAccount, newPeriod, newStaff, uid } from './state';
 
@@ -307,7 +307,8 @@ export function exportWorkbook(periods: Period[], filename: string) {
   ];
 
   for (const p of periods) {
-    const res = computePeriod(p);
+    // Left to send includes the month before's, where the month brings it in.
+    const res = computePeriod(p, carryFor(periods, p));
     summary.push([
       p.label, p.usdToPkr, res.totals.grossUsd, res.totals.feeUsd, res.totals.earnedUsd,
       res.totals.receivedUsd, res.totals.outstandingUsd,
@@ -362,6 +363,7 @@ export function exportWorkbook(periods: Period[], filename: string) {
     for (const o of p.otherPayables) rows.push([`Payable — ${o.label}`, o.amountPkr]);
     rows.push(['Company share', res.totals.companyPkr]);
     rows.push(['Owed this period', res.ledger.transferablePkr]);
+    if (res.ledger.carriedFrom) rows.push([`Left from ${res.ledger.carriedFrom}`, res.ledger.carriedPkr]);
     rows.push(['Money received (realised)', res.ledger.receivedPkr]);
     rows.push(['Still outstanding (estimated, not yet in)', res.totals.outstandingPkr]);
     rows.push(['Less reimbursements', -res.ledger.reimbursementsPkr]);

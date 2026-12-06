@@ -9,7 +9,7 @@
  * reimbursements, money held back and transfers. Every expected figure below
  * was worked out by hand — the working is in the comments — not by the app.
  */
-import { computePeriod } from '../src/lib/calc';
+import { carryFor, computePeriod } from '../src/lib/calc';
 import { newAccount, newPeriod, newStaff, rollForward } from '../src/lib/state';
 
 let bad = 0;
@@ -145,6 +145,42 @@ const nextAli = next.staff.find((m) => m.name === 'Ali')!;
 const kept = next.reimbursements[0].staffId === nextAli.id && next.reimbursements[0].staffUsd === 6;
 if (!kept) bad++;
 console.log(`${kept ? 'PASS' : 'FAIL'}  a new month keeps the cost shared with the same person`);
+
+// Last month's left to send, brought into this one. October leaves 12,200 to
+// send (above). November brings it in: its own left to send + 12,200.
+const oct = { ...p, id: 'oct', label: 'October 2026' };
+const novBase = { ...p, id: 'nov', label: 'November 2026' };
+const novOwn = computePeriod(novBase).ledger.remainingPkr;
+const carryNov = carryFor([oct, { ...novBase, carryIn: true }], { ...novBase, carryIn: true });
+is('the month before is found by name, with its left to send', carryNov?.pkr ?? NaN, 12200);
+is('brought in, it is added to this month', computePeriod({ ...novBase, carryIn: true }, carryNov).ledger.remainingPkr, novOwn + 12200);
+is('not brought in, this month is untouched', computePeriod(novBase, carryNov).ledger.remainingPkr, novOwn);
+// A chain: December brings in November, which brought in October.
+const dec = { ...p, id: 'dec', label: 'December 2026', carryIn: true };
+const chain = [oct, { ...novBase, carryIn: true }, dec];
+is('a chain carries what each month brought in', carryFor(chain, dec)?.pkr ?? NaN, novOwn + 12200);
+// Money sent beyond what was there comes off the next month.
+const over = { ...p, id: 'o2', label: 'October 2026', transfers: [{ id: 't', label: 'Sent', date: '', amountPkr: 70000 }] };
+is('an overpayment carries as a negative', carryFor([over, novBase], novBase)?.pkr ?? NaN, 12200 - 20000);
+is('the first month has nothing to bring in', carryFor([oct], oct) === null ? 0 : 1, 0);
+// Money sent with no client payment recorded yet: warned about — unless what
+// was sent is last month's money, brought in.
+const unpaid = { ...p, id: 'jan', label: 'January 2027', reimbursements: [], localWages: [], withheld: [],
+  accounts: p.accounts.map((x) => ({ ...x, status: 'Pending', receivedAmount: null })),
+  staff: p.staff.map((m) => ({ ...m, retained: false, advancePkr: 0 })),
+  transfers: [{ id: 't', label: 'Sent', date: '', amountPkr: 10000 }] };
+const warnText = computePeriod(unpaid).warnings.find((w) => /no client payment is recorded/.test(w)) ?? '';
+const warnOk = /Received column on the Revenue tab/.test(warnText) && !/tick Received/.test(warnText);
+if (!warnOk) bad++;
+console.log(`${warnOk ? 'PASS' : 'FAIL'}  money sent with nothing received says to type it in the Received column`);
+const covered = computePeriod({ ...unpaid, carryIn: true }, { fromLabel: 'December 2026', pkr: 10000 });
+const quiet = !covered.warnings.some((w) => /no client payment is recorded/.test(w));
+if (!quiet) bad++;
+console.log(`${quiet ? 'PASS' : 'FAIL'}  no warning when what was sent was last month's money, brought in`);
+
+const rolled = rollForward(p);
+if (rolled.carryIn !== true) bad++;
+console.log(`${rolled.carryIn === true ? 'PASS' : 'FAIL'}  a month started from another brings its left to send in`);
 
 // Shares that do not reach 100% leave money with nobody, and say so.
 const short = computePeriod({ ...p, staff: [newStaff({ name: 'Only', shares: { luxe: 0.5 } })] });

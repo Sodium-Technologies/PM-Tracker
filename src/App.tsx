@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AppState, Period } from './lib/types';
-import { computePeriod, fmtPkr, fmtUsd, negativePkr } from './lib/calc';
+import { carryFor, computePeriod, fmtPkr, fmtUsd, negativePkr } from './lib/calc';
 import {
   defaultLabel, emptyState, loadState, newPeriod, normalize, rollForward, saveState, uid,
 } from './lib/state';
@@ -284,7 +284,9 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
     .filter((m) => m.name.trim())
     .map((m) => [m.name.trim().toLowerCase(), m.name.trim()])).values()]
     .sort((a, b) => a.localeCompare(b)), [state.periods]);
-  const result = React.useMemo(() => computePeriod(period), [period]);
+  // What the month before still had to send, offered to this one.
+  const carry = React.useMemo(() => carryFor(state.periods, period), [period, state.periods]);
+  const result = React.useMemo(() => computePeriod(period, carry), [period, carry]);
 
   /** Edit the active period through a draft copy, keeping state immutable.
    *  Shared edits are written back once the typing pauses, so typing does not
@@ -683,7 +685,7 @@ function Payroll({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 <DivisionMatrix period={period} result={result} update={update}
                   onApplyPaidHereEverywhere={applyPaidHereEverywhere} />
               )}
-              {tab === 'payouts' && <Ledger period={period} result={result} update={update} />}
+              {tab === 'payouts' && <Ledger period={period} result={result} update={update} carry={carry} />}
             </div>
           </>
         )}

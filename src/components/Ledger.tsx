@@ -7,8 +7,10 @@ import React from 'react';
 
 type Update = (fn: (p: Period) => void) => void;
 
-export default function Ledger({ period, result, update }: {
+export default function Ledger({ period, result, update, carry = null }: {
   period: Period; result: PeriodResult; update: Update;
+  /** what the month before still had to send, offered to this one */
+  carry?: { fromLabel: string; pkr: number } | null;
 }) {
   const canEdit = useCanEdit();
   const L = result.ledger;
@@ -98,6 +100,24 @@ export default function Ledger({ period, result, update }: {
               <dt>The month is worth <span className="hint">paid or not</span></dt>
               <dd>{fmtPkr(L.transferablePkr)}</dd>
             </div>
+            {carry && (
+              <div className={`row carry-row${period.carryIn ? '' : ' muted-row'}`}>
+                <dt>
+                  <label className="check">
+                    <input type="checkbox" checked={!!period.carryIn} disabled={!canEdit}
+                      aria-label={`Bring in what ${carry.fromLabel} left to send`}
+                      onChange={(e) => update((d) => { d.carryIn = e.target.checked; })} />
+                    Left from {carry.fromLabel}
+                  </label>
+                  <span className="hint">
+                    {period.carryIn
+                      ? (Math.round(carry.pkr) < 0 ? ' sent beyond it, so it comes off this month' : ' still to send, so it is added here')
+                      : ' not brought in — tick to settle it this month'}
+                  </span>
+                </dt>
+                <dd>{period.carryIn ? (Math.round(carry.pkr) < 0 ? `−${fmtPkr(-carry.pkr)}` : `+${fmtPkr(carry.pkr)}`) : fmtPkr(carry.pkr)}</dd>
+              </div>
+            )}
             <div className="row"><dt>Money received from clients</dt><dd>{fmtPkr(L.receivedPkr)}</dd></div>
             {L.directPkr > 0 && (
               <div className="row muted-row">
@@ -119,11 +139,11 @@ export default function Ledger({ period, result, update }: {
               <dt>Left to send</dt><dd>{fmtPkr(L.remainingPkr)}</dd>
             </div>
           </dl>
-          {!L.receivedPkr && L.transferablePkr > 0 && (
+          {!L.receivedPkr && L.transferablePkr > 0 && (L.transfersPkr === 0 || L.remainingPkr < 0) && (
             <p className="panel-note">
               {L.transfersPkr > 0
-                ? 'Money has gone out, but no client is marked as received — tick Received on the Revenue tab for the ones who have paid.'
-                : 'No client has paid yet this month, so there is nothing to send on. Mark an account as received on the Revenue tab as the money arrives.'}
+                ? `Money has gone out, but no client payment is recorded yet. Type what each client has paid in the Received column on the Revenue tab${carry && !period.carryIn ? `, or tick "Left from ${carry.fromLabel}" above if what you sent was its money` : ''}.`
+                : 'No client payment is recorded yet this month, so there is nothing to send on. Type what each client pays in the Received column on the Revenue tab as the money arrives.'}
             </p>
           )}
         </section>

@@ -156,6 +156,10 @@ export interface Period {
    *  another client's contract, a personal one. Recorded once and honoured in
    *  every month, so the same line never has to be dismissed twice. */
   ignoredProjects: string[];
+  /** Bring the month before's "left to send" into this one, so money still
+   *  owed from it (a client who paid late, a shortfall) or sent beyond it is
+   *  settled here rather than lost. Off for months made before this existed. */
+  carryIn?: boolean;
 }
 
 export interface AppState {

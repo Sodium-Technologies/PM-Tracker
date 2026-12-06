@@ -79,7 +79,7 @@ export default function AccountsTable({ period, periods, result, update, timeFor
               <th className="fig">Fee</th>
               <th className="fig" title="A correction after the fee — a refund, a true-up">Adjustment</th>
               <th className="fig" title="What the work is worth, whether or not it has been paid">Estimated</th>
-              <th className="fig" title="What the client has actually sent. Left blank it follows the status: the full estimate once marked received, nothing before that. Type a figure for a part payment.">Received</th>
+              <th className="fig" title="What the client has actually sent — type it as the money arrives. A part payment is fine; the rest shows as outstanding.">Received</th>
               <th className="fig" title="Estimated, less received">Outstanding</th>
               <th className="fig">In PKR</th>
               <th className="fig">Team gets</th>

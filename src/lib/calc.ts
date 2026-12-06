@@ -183,11 +183,45 @@ export interface PeriodResult {
     transfersPkr: number;
     /** what is left to send */
     remainingPkr: number;
+    /** last month's left to send, brought into this one — 0 unless asked for */
+    carriedPkr: number;
+    /** the month it came from, '' when there is none */
+    carriedFrom: string;
   };
   warnings: string[];
 }
 
-export function computePeriod(period: Period): PeriodResult {
+const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const monthKey = (label: string) => {
+  const m = label.match(/([A-Za-z]+)\s+(\d{4})/);
+  const i = m ? MONTHS.indexOf(m[1].toLowerCase()) : -1;
+  return i < 0 ? null : Number(m![2]) * 12 + i;
+};
+
+/** What the month before left to send — itself including what it brought in
+ *  from its own month before, when it was asked to — or null when there is no
+ *  month before, by name. */
+export function carryFor(periods: Period[], period: Period): { fromLabel: string; pkr: number } | null {
+  const memo = new Map<string, number>();
+  const leftOf = (p: Period, depth: number): number => {
+    if (memo.has(p.id)) return memo.get(p.id)!;
+    const before = depth < 240 && p.carryIn ? previousOf(p) : null;
+    const v = computePeriod(p, before ? { fromLabel: before.label, pkr: leftOf(before, depth + 1) } : null).ledger.remainingPkr;
+    memo.set(p.id, v);
+    return v;
+  };
+  const previousOf = (p: Period): Period | null => {
+    const k = monthKey(p.label);
+    if (k === null) return null;
+    return periods.find((x) => x.id !== p.id && monthKey(x.label) === k - 1) ?? null;
+  };
+  const before = previousOf(period);
+  return before ? { fromLabel: before.label, pkr: leftOf(before, 0) } : null;
+}
+
+/** `carry`: what the month before left to send (see `carryFor`). It counts
+ *  only when the month says to bring it in. */
+export function computePeriod(period: Period, carry: { fromLabel: string; pkr: number } | null = null): PeriodResult {
   const rate = Number(period.usdToPkr) || 0;
   const timeFormat: TimeFormat = period.timeFormat ?? 'decimal';
   const accounts = period.accounts.map((a) => computeAccount(a, period.staff, rate, timeFormat));
@@ -284,17 +318,22 @@ export function computePeriod(period: Period): PeriodResult {
   // What is left to send is the money in hand, less every rupee of it that has
   // already gone somewhere: handed over here (a wage paid locally), spent on
   // that side, held back, or already transferred.
-  const remainingPkr = receivedPkr - reimbursementsPkr - localWagesPkr - withheldPkr - transfersPkr;
+  // Brought in from the month before, when asked for: money that month still
+  // owed is still owed, and money sent beyond it has already gone.
+  const carriedPkr = period.carryIn && carry ? carry.pkr : 0;
+  const remainingPkr = carriedPkr + receivedPkr - reimbursementsPkr - localWagesPkr - withheldPkr - transfersPkr;
 
   const warnings: string[] = [];
   if (!rate) warnings.push('The USD to PKR rate for this month has not been set.');
-  // Money went out, but no client is marked as having paid: the balance below
-  // is counting against nothing, and the statuses are what need fixing.
-  if (transfersPkr > 0 && receivedPkr === 0 && t.earnedPkr > 0) {
+  // Money went out with nothing recorded as come in to cover it, so "Left to
+  // send" reads as an overdraft. Either the payments have not been typed in
+  // yet, or what was sent was last month's money.
+  if (transfersPkr > 0 && receivedPkr === 0 && t.earnedPkr > 0 && remainingPkr < 0) {
     warnings.push(
-      'Money has already been sent this month, but no client is marked as received — '
-      + 'tick Received on the Revenue tab for the ones who have paid, or "Left to send" '
-      + 'will read as an overdraft.',
+      'Money has been sent this month, but no client payment is recorded yet, so "Left to send" '
+      + 'reads as an overdraft. Type what each client has paid in the Received column on the '
+      + 'Revenue tab — or, if what you sent was last month\'s money, tick "Left from" last month '
+      + 'on the Distributions tab.',
     );
   }
   for (const ar of accounts) {
@@ -346,6 +385,8 @@ export function computePeriod(period: Period): PeriodResult {
       withheldPkr,
       transfersPkr,
       remainingPkr,
+      carriedPkr,
+      carriedFrom: period.carryIn && carry ? carry.fromLabel : '',
     },
     warnings,
   };

@@ -94,6 +94,8 @@ export function rollForward(period: Period, label?: string): Period {
     visibility: period.visibility ?? 'core',
     // What is none of this ledger's business this month is none of it next.
     ignoredProjects: [...(period.ignoredProjects ?? [])],
+    // Whatever this month still had to send is settled in the next one.
+    carryIn: true,
     accounts,
     staff,
     // A cost shared with someone stays shared with the same person.
